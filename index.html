@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>导航网站</title>
+  <style>
+    body { margin:0; font-family:"Segoe UI",sans-serif; background-repeat:no-repeat; background-size:cover; background-position:center; background-attachment:fixed; transition:background-image .5s }
+    .header { position:absolute; top:10px; left:10px; display:flex; align-items:center; gap:10px }
+    .bg-toggle { background:#ffffffdd; padding:6px 12px; border-radius:8px; cursor:pointer; font-size:14px; display:flex; align-items:center; box-shadow:0 2px 4px rgba(0,0,0,0.2) }
+    .bg-settings { display:none; margin-top:5px; background:#ffffffdd; padding:8px; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.2) }
+    .bg-settings input[type="text"] { width:280px; padding:8px; font-size:14px }
+    .bg-history { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; max-width:300px }
+    .bg-history:empty { display:none }
+    .bg-thumb { width:64px; height:40px; border-radius:6px; background-size:cover; background-position:center; background-color:#ddd; cursor:pointer; border:2px solid transparent; box-sizing:border-box; display:flex; align-items:center; justify-content:center; font-size:10px; color:#666; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
+    .bg-thumb.current { border-color:#0078d4 }
+    .bg-thumb:hover { border-color:#0078d4 }
+    .weather { position:absolute; top:10px; right:10px; font-size:14px; background:#ffffffdd; padding:6px 10px; border-radius:8px; display:flex; align-items:center; gap:6px; box-shadow:0 2px 4px rgba(0,0,0,0.2); }
+    .weather img { width:32px; height:32px }
+    .weather .change-city { margin-left:6px; color:#0078d4; cursor:pointer; text-decoration:underline; font-size:12px }
+    .city-list { position:absolute; top:40px; right:10px; background:#fff; border:1px solid #ccc; border-radius:6px; padding:6px; box-shadow:0 2px 4px rgba(0,0,0,0.2); display:none; flex-direction:column; gap:4px; z-index:100; }
+    .city-list div { padding:4px 8px; cursor:pointer; }
+    .city-list div:hover { background:#f0f0f0 }
+    .container { display:flex; flex-direction:column; align-items:center; margin-top:100px }
+    .search-box { display:flex; flex-direction:column; align-items:center }
+    input[type="text"] { padding:12px; width:300px; font-size:16px; border-radius:10px; border:1px solid #ccc; box-shadow:0 2px 4px rgba(0,0,0,0.1) }
+    .search-buttons { margin-top:12px; display:flex; gap:12px }
+    .search-buttons button { padding:8px 14px; border:none; background:#f2f2f2; border-radius:8px; cursor:pointer; font-size:14px; box-shadow:0 2px 4px rgba(0,0,0,0.1); transition:background .3s }
+    .search-buttons button:hover { background:#e0e0e0 }
+    .group-tabs { margin-top:20px; display:flex; gap:10px; flex-wrap:wrap; justify-content:center }
+    .group-tab { padding:6px 12px; background:#ffffff99; border-radius:6px; cursor:pointer; user-select:none; transition: background-color 0.2s; }
+    .group-tab.active { background:#fff; font-weight:bold }
+    .custom-sites { margin-top:20px; display:flex; flex-wrap:wrap; justify-content:center; gap:14px }
+    .site-button {
+        width:80px; height:80px; background:#ffffffcc; border-radius:16px;
+        display:flex; flex-direction:column; align-items:center;
+        justify-content: center;
+        cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,0.2);
+        font-size:12px; text-align:center; user-select:none; position: relative;
+        padding: 5px;
+        box-sizing: border-box;
+    }
+    .site-button .icon-container {
+        width: 32px; height: 32px;
+        margin-bottom: 4px;
+        display: flex; align-items: center; justify-content: center;
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+    .site-button img {
+        width: 100%; height: 100%;
+        object-fit: contain;
+        border-radius:4px;
+    }
+    .site-button .text-icon {
+        width: 100%; height: 100%;
+        border-radius: 4px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 18px;
+        font-weight: bold; color: #555; background-color: #eee;
+        text-transform: uppercase;
+        line-height: 1;
+    }
+    .site-button div.site-name-text {
+        line-height: 1.25;
+        max-height: 2.5em;
+        overflow: hidden;
+        word-break: break-all;
+        width: 100%;
+        color: #333;
+    }
+    #config-trigger-button {
+      position: fixed;
+      bottom: 10px;
+      left: 10px;
+      width: 50px;
+      height: 50px;
+      background-color: rgba(0,0,0,0.005);
+      cursor: pointer;
+      z-index: 999;
+      border-radius: 50%;
+    }
+    /* Styles for Secret Feature */
+    #secret-trigger-button {
+      position: fixed;
+      bottom: 10px;
+      right: 10px;
+      width: 50px;
+      height: 50px;
+      background-color: rgba(0,0,0,0.005); /* Even more transparent */
+      cursor: pointer;
+      z-index: 999;
+      border-radius: 50%;
+    }
+    #secret-modal, #config-modal {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background-color: rgba(0,0,0,0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    #secret-modal-content, #config-modal-content {
+      background-color: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.25);
+      text-align: center;
+      min-width: 300px;
+    }
+    #secret-modal h3, #config-modal h3 {
+        margin-top: 0;
+        margin-bottom: 20px;
+        font-size: 22px;
+        color: #333;
+    }
+    #secret-modal input, #config-modal input {
+      padding: 12px;
+      margin-bottom: 15px;
+      width: calc(100% - 26px); /* Adjust for padding */
+      box-sizing: border-box;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+    #secret-modal button, #config-modal button {
+      padding: 10px 20px;
+      border-radius: 6px;
+      border: none;
+      background-color: #0078d4;
+      color: white;
+      cursor: pointer;
+      margin: 0 8px;
+      font-size: 15px;
+    }
+    #secret-modal button:hover, #config-modal button:hover {
+      background-color: #005a9e;
+    }
+    #secret-modal-message, #config-modal-message {
+      margin-top: 15px;
+      color: red;
+      min-height: 1.2em;
+      font-size: 14px;
+    }
+    #mode-toggle-button { /* Changed ID for clarity */
+      background: #ffc107;
+      color: black;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor:pointer;
+      font-size:14px;
+      display: none; /* Initially hidden, JS will control */
+      box-shadow:0 2px 4px rgba(0,0,0,0.2);
+      margin-left: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="bg-toggle" onclick="toggleBgInput()">🎨 背景</div>
+    <div class="bg-settings" id="bg-input-box">
+      <input type="text" id="bg-url" placeholder="粘贴背景图 URL 后回车" />
+      <div id="bg-history" class="bg-history" title="左键切换，右键/长按删除"></div>
+    </div>
+    <div id="mode-toggle-button">进入贤者模式</div> <!-- Text and display controlled by JS -->
+  </div>
+  <div class="weather" id="weather">加载中...</div>
+  <div class="city-list" id="city-list"></div>
+  <div class="container">
+    <div class="search-box">
+      <input type="text" id="search" placeholder="搜索..." />
+      <div class="search-buttons">
+        <button onclick="search('baidu')">百度</button>
+        <button onclick="search('google')">Google</button>
+        <button onclick="search('bing')">Bing</button>
+        <button onclick="search('bilibili')">B站</button>
+      </div>
+    </div>
+    <div class="group-tabs" id="group-tabs"></div>
+    <div class="custom-sites" id="site-container"></div>
+  </div>
+
+  <div id="secret-trigger-button" title="🤫"></div>
+  <div id="config-trigger-button" title="⚙️"></div>
+
+  <div id="secret-modal">
+    <div id="secret-modal-content">
+      <h3>这都被你发现了 😏</h3>
+      <input type="password" id="secret-input" placeholder="暗号..." />
+      <br/>
+      <button id="secret-submit-button">进入</button>
+      <button id="secret-cancel-button">算了</button>
+      <div id="secret-modal-message"></div>
+    </div>
+  <div id="config-modal">
+    <div id="config-modal-content">
+      <h3>导入导出配置</h3>
+      <p style="color:#666;font-size:14px;margin:0 0 15px">导出为 TXT 文件，可贴到笔记本或存到本地电脑；导入会覆盖当前普通和隐藏两组数据。</p>
+      <button id="config-export-button">导出配置</button>
+      <button id="config-import-button">导入配置</button>
+      <button id="config-close-button">关闭</button>
+      <div id="config-modal-message"></div>
+    </div>
+  </div>
+  <input type="file" id="config-file-input" accept=".txt,.json" style="display:none" />
+
+  </div>
+
+<script>
+  const userCountry = (navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'CN' : 'US';
+  const popularCitiesMap = { CN: ['北京','上海','广州','深圳','杭州','成都','武汉','南京','西安','重庆'], US: ['New York','Los Angeles','Chicago'], IN: ['Mumbai','Delhi','Bengaluru'] };
+  const reverseCityMapping = { beijing: '北京', shanghai: '上海', guangzhou: '广州', shenzhen: '深圳', hangzhou: '杭州', chengdu: '成都', wuhan: '武汉', nanjing: '南京', xian: '西安', chongqing: '重庆' };
+  const defaultData = { background: '', groups: [ { name: '常用', sites: [ { name:'Gemini', url:'https://gemini.google.com' }, { name:'GitHub', url:'https://github.com', icon: 'https://github.githubassets.com/favicons/favicon-dark.svg' } ] } ] };
+  let siteData = {}, currentGroup = '默认';
+  let iconSaveQueue = []; let isProcessingIconQueue = false;
+
+  const SECRET_MODE_SESSION_KEY = 'isNavigationInSecretMode';
+  let isInSecretMode = false;
+
+  // DOM Elements
+  const secretTriggerButton = document.getElementById('secret-trigger-button');
+  const modeToggleButton = document.getElementById('mode-toggle-button'); // Renamed from exitSecretModeButton
+  const secretModal = document.getElementById('secret-modal');
+  const secretInput = document.getElementById('secret-input');
+  const secretSubmitButton = document.getElementById('secret-submit-button');
+  const secretCancelButton = document.getElementById('secret-cancel-button');
+  const secretModalMessage = document.getElementById('secret-modal-message');
+  const weatherDiv = document.getElementById('weather');
+  const titleElement = document.querySelector('title');
+
+  // Secret Trigger Logic
+  let secretTriggerClickCount = 0;
+  const REQUIRED_CLICKS_FOR_SECRET = 5;
+  let secretClickTimer = null;
+
+  function updateUIBasedOnMode() {
+    if (isInSecretMode) {
+      modeToggleButton.textContent = '进入贤者模式';
+      modeToggleButton.style.display = 'inline-block';
+      secretTriggerButton.style.display = 'none';
+      if (titleElement) titleElement.textContent = '贤者导航';
+      if (weatherDiv) weatherDiv.textContent = '快离开这个是非之地';
+      document.body.classList.add('secret-active-mode'); // Optional for global styling
+    } else {
+      modeToggleButton.style.display = 'none'; // Button is hidden when not in secret mode
+      secretTriggerButton.style.display = 'block';
+      if (titleElement) titleElement.textContent = '导航网站';
+      // Weather will be reloaded by loadData if not in secret mode
+      document.body.classList.remove('secret-active-mode');
+      secretTriggerClickCount = 0;
+    }
+  }
+
+  function checkSecretMode() {
+    isInSecretMode = sessionStorage.getItem(SECRET_MODE_SESSION_KEY) === 'true';
+    updateUIBasedOnMode();
+  }
+
+  async function loadData() {
+    checkSecretMode();
+    const dataMode = isInSecretMode ? 'secret' : 'normal';
+    const key = dataMode === 'secret' ? 'nav_template_secret' : 'nav_template_data';
+    try {
+      const raw = localStorage.getItem(key);
+      let data = raw ? JSON.parse(raw) : null;
+      if (typeof data !== 'object' || data === null || Object.keys(data).length === 0) {
+          data = JSON.parse(JSON.stringify(defaultData));
+      }
+      if (!data.groups || !Array.isArray(data.groups) || data.groups.length === 0) {
+          data.groups = JSON.parse(JSON.stringify(defaultData.groups));
+      } else {
+          data.groups.forEach(group => { if (!Array.isArray(group.sites)) group.sites = []; });
+      }
+      if (typeof data.background === 'undefined') data.background = defaultData.background;
+      siteData = data;
+    } catch (e) {
+      console.error("Error loading local data:", e);
+      siteData = JSON.parse(JSON.stringify(defaultData));
+    }
+
+    if (!siteData.groups.find(g => g.name === currentGroup) && siteData.groups.length > 0) {
+      currentGroup = siteData.groups[0].name;
+    } else if (siteData.groups.length === 0) {
+      siteData.groups = JSON.parse(JSON.stringify(defaultData.groups));
+      currentGroup = siteData.groups[0].name;
+    }
+
+    render();
+
+    if (!isInSecretMode) {
+        loadWeather();
+    }
+  }
+
+  function render() {
+    if (siteData.background) document.body.style.backgroundImage = 'url("'+siteData.background+'")';
+    else document.body.style.backgroundImage = '';
+    if (siteData.background) recordBgHistory(siteData.background);
+    renderBgHistory();
+
+    const tabBox = document.getElementById('group-tabs'); tabBox.innerHTML = '';
+    (siteData.groups || []).forEach((group, i) => {
+      const tab = document.createElement('div');
+      tab.className = 'group-tab' + (group.name === currentGroup ? ' active' : '');
+      tab.textContent = group.name;
+      tab.draggable = true;
+      tab.ondragstart = e => { e.dataTransfer.setData('application/json', JSON.stringify({ type: 'tab', groupIndex: i })); e.dataTransfer.effectAllowed = 'move'; };
+      tab.ondragover = e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; const dragDataString = e.dataTransfer.getData('application/json'); if (dragDataString) { try { const dragData = JSON.parse(dragDataString); if (dragData.type === 'site' && dragData.sourceGroupName !== group.name) { tab.style.backgroundColor = '#d0e0ff'; } else if (dragData.type === 'tab' && dragData.groupIndex !== i) { tab.style.backgroundColor = '#e0e0e0'; } } catch (err) { /* ignore */ } } };
+      tab.ondragleave = e => { tab.style.backgroundColor = (group.name === currentGroup ? '#fff' : '#ffffff99'); };
+      tab.ondrop = e => { e.preventDefault(); tab.style.backgroundColor = (group.name === currentGroup ? '#fff' : '#ffffff99'); const droppedDataString = e.dataTransfer.getData('application/json'); if (!droppedDataString) return; try { const droppedData = JSON.parse(droppedDataString); if (droppedData.type === 'tab') { const fromGroupIndex = droppedData.groupIndex; const toGroupIndex = i; if (fromGroupIndex === toGroupIndex) return; const movedGroup = siteData.groups.splice(fromGroupIndex, 1)[0]; siteData.groups.splice(toGroupIndex, 0, movedGroup); save(); } else if (droppedData.type === 'site') { const { sourceGroupName, siteIndex: sourceSiteIndex } = droppedData; const targetGroupName = group.name; if (sourceGroupName === targetGroupName) return; const sourceGroup = siteData.groups.find(g => g.name === sourceGroupName); const targetGroup = siteData.groups.find(g => g.name === targetGroupName); if (sourceGroup && targetGroup && sourceGroup.sites && typeof sourceSiteIndex === 'number' && sourceSiteIndex < sourceGroup.sites.length) { const siteToMove = sourceGroup.sites.splice(sourceSiteIndex, 1)[0]; if (siteToMove) { if (!targetGroup.sites) targetGroup.sites = []; targetGroup.sites.push(siteToMove); save(); } } else { console.warn("Could not move site", droppedData, sourceGroup, targetGroup); } } } catch (err) { console.error("Drop error on tab:", err); } };
+      tab.onclick = () => { currentGroup = group.name; render(); };
+      tab.oncontextmenu = e => { e.preventDefault(); const newName = prompt('重命名分组', group.name); if (!newName) { if (confirm('删除该分组？')) { const oldGroupName = group.name; siteData.groups.splice(i, 1); if (siteData.groups.length > 0) { if (currentGroup === oldGroupName) currentGroup = siteData.groups[0]?.name; if (!siteData.groups.find(g => g.name === currentGroup)) currentGroup = siteData.groups[0]?.name; } else { siteData.groups.push({ name: '默认', sites: [] }); currentGroup = '默认'; } save(); } } else if (newName !== group.name) { const oldGroupName = group.name; group.name = newName; if (currentGroup === oldGroupName) currentGroup = newName; save(); } };
+      tabBox.appendChild(tab);
+    });
+    const addTab = document.createElement('div'); addTab.className = 'group-tab'; addTab.textContent = '+';
+    addTab.onclick = () => { const newName = prompt('新建分组名称'); if (newName && !siteData.groups.find(g => g.name === newName)) { siteData.groups.push({ name: newName, sites: [] }); currentGroup = newName; save(); } else if (newName) alert('该分组名已存在！'); };
+    tabBox.appendChild(addTab);
+
+    const groupData = (siteData.groups || []).find(g => g.name === currentGroup);
+    const container = document.getElementById('site-container'); container.innerHTML = '';
+    if (groupData && groupData.sites) {
+        groupData.sites.forEach((site, siteIndex) => {
+            const btn = document.createElement('div'); btn.className = 'site-button'; btn.draggable = true;
+            const siteFullUrl = site.url.startsWith('http') ? site.url : 'https://'+site.url;
+            const iconContainer = document.createElement('div'); iconContainer.className = 'icon-container';
+            const siteNameElement = document.createElement('div'); siteNameElement.className = 'site-name-text'; siteNameElement.textContent = site.name;
+            function displayIcon(type, url, currentSite, currentGroupName, currentSiteIndex, targetIconContainer) { const img = document.createElement('img'); img.src = url; img.onload = () => { targetIconContainer.innerHTML = ''; targetIconContainer.appendChild(img); if (type !== 'manual' && (!currentSite.icon || currentSite.icon !== url)) { addIconToSaveQueue(currentGroupName, currentSiteIndex, url); } }; img.onerror = () => { if (type === 'manual') { targetIconContainer.innerHTML = ''; targetIconContainer.appendChild(createTextIconElement(currentSite.name)); } else if (type === 'favicon_ico') { let faviconDomain = 'example.com'; try { faviconDomain = new URL(siteFullUrl).hostname; } catch (e) { /* use default */ } displayIcon('google', `https://www.google.com/s2/favicons?sz=64&domain=${faviconDomain}`, currentSite, currentGroupName, currentSiteIndex, targetIconContainer); } else if (type === 'google') { targetIconContainer.innerHTML = ''; targetIconContainer.appendChild(createTextIconElement(currentSite.name)); } }; if (type !== 'manual') targetIconContainer.innerHTML = ''; targetIconContainer.appendChild(img); }
+            if (site.icon && site.icon.trim() !== '') { displayIcon('manual', site.icon, site, groupData.name, siteIndex, iconContainer); } else { let rootFaviconUrl = ''; try { const domainUrl = new URL(siteFullUrl); rootFaviconUrl = `${domainUrl.protocol}//${domainUrl.hostname}/favicon.ico`; displayIcon('favicon_ico', rootFaviconUrl, site, groupData.name, siteIndex, iconContainer); } catch (e) { let fallbackDomain = 'example.com'; try { fallbackDomain = new URL(siteFullUrl).hostname; } catch (e2) { /* use default */ } displayIcon('google', `https://www.google.com/s2/favicons?sz=64&domain=${fallbackDomain}`, site, groupData.name, siteIndex, iconContainer); } }
+            btn.appendChild(iconContainer); btn.appendChild(siteNameElement);
+            btn.onclick = () => window.open(siteFullUrl, '_blank');
+            btn.addEventListener('dragstart', e => { e.dataTransfer.setData('application/json', JSON.stringify({ type: 'site', sourceGroupName: groupData.name, siteIndex: siteIndex })); e.dataTransfer.effectAllowed = 'move'; });
+            btn.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
+            btn.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); const droppedDataString = e.dataTransfer.getData('application/json'); if (!droppedDataString) return; try { const droppedData = JSON.parse(droppedDataString); if (droppedData.type === 'site' && droppedData.sourceGroupName === groupData.name) { const fromIndex = droppedData.siteIndex; const toIndex = siteIndex; if (fromIndex !== toIndex && fromIndex < groupData.sites.length) { const itemToMove = groupData.sites.splice(fromIndex, 1)[0]; if (itemToMove) { groupData.sites.splice(toIndex, 0, itemToMove); save(); } } } } catch (err) { console.error("Drop error on site:", err); } });
+            btn.addEventListener('contextmenu', e => { e.preventDefault(); const currentIcon = site.icon || ''; const newName = prompt('网站名称', site.name); if (newName === null) return; const newUrl = prompt('网站地址', site.url); if (newUrl === null) return; const newIcon = prompt('图标 URL (留空自动, "clear"清除)', currentIcon); if (newIcon === null) return; if (!newName.trim() && !newUrl.trim()) { if (confirm('删除此网站？')) { groupData.sites.splice(siteIndex, 1); save(); } } else if (newName.trim() && newUrl.trim()) { site.name = newName.trim(); site.url = newUrl.trim(); if (newIcon.trim().toLowerCase() === 'clear') delete site.icon; else if (newIcon.trim() !== '') site.icon = newIcon.trim(); else delete site.icon; iconContainer.innerHTML = ''; if (site.icon && site.icon.trim() !== '') { displayIcon('manual', site.icon, site, groupData.name, siteIndex, iconContainer); } else { let rootFaviconUrlTry = ''; try { const domainUrl = new URL(siteFullUrl); rootFaviconUrlTry = `${domainUrl.protocol}//${domainUrl.hostname}/favicon.ico`; displayIcon('favicon_ico', rootFaviconUrlTry, site, groupData.name, siteIndex, iconContainer); } catch (err) { let fDomain = 'example.com'; try { fDomain = new URL(siteFullUrl).hostname; } catch (e2) {} displayIcon('google', `https://www.google.com/s2/favicons?sz=64&domain=${fDomain}`, site, groupData.name, siteIndex, iconContainer); } } save(); } else alert('网站名称和地址不能为空！'); });
+            container.appendChild(btn);
+        });
+    } else if (currentGroup && (siteData.groups || []).length > 0 && !groupData) {
+        currentGroup = siteData.groups[0]?.name || '默认'; render(); return;
+    }
+    const addBtn = document.createElement('div'); addBtn.className = 'site-button'; addBtn.innerHTML = '+';
+    addBtn.onclick = () => { const activeGroup = (siteData.groups || []).find(g => g.name === currentGroup); if (!activeGroup) { alert('请先选择分组！'); return; } const name = prompt('网站名称'); if (!name || !name.trim()) return; const url = prompt('网站地址'); if (!url || !url.trim()) return; const icon = prompt('图标 URL (可选)'); const newSite = { name: name.trim(), url: url.trim() }; if (icon && icon.trim() !== '') newSite.icon = icon.trim(); activeGroup.sites.push(newSite); save(); };
+    container.appendChild(addBtn);
+  }
+
+  function createTextIconElement(siteName) { const el = document.createElement('div'); el.className = 'text-icon'; if (siteName?.trim()) { const char = siteName.trim().charAt(0); el.textContent = (char >= '\u4e00' && char <= '\u9fff') ? char : (siteName.trim().match(/[a-zA-Z]/)?.[0].toUpperCase() || '?'); } else el.textContent = '?'; return el; }
+  function addIconToSaveQueue(groupName, siteIndex, iconUrl) { if (!iconSaveQueue.find(item => item.groupName === groupName && item.siteIndex === siteIndex && item.iconUrl === iconUrl )) { iconSaveQueue.push({ groupName, siteIndex, iconUrl }); processIconQueue(); } }
+  async function processIconQueue() { if (isProcessingIconQueue || iconSaveQueue.length === 0) return; isProcessingIconQueue = true; const item = iconSaveQueue.shift(); const group = siteData.groups.find(g => g.name === item.groupName); if (group?.sites?.[item.siteIndex]) { if (group.sites[item.siteIndex].icon !== item.iconUrl) { group.sites[item.siteIndex].icon = item.iconUrl; console.log(`Icon updated for ${group.sites[item.siteIndex].name} via queue`); await save(false); /* Pass false to avoid re-render from here */ } } isProcessingIconQueue = false; setTimeout(processIconQueue, 300); }
+  
+  async function save(shouldRender = true) {
+    if (!siteData.groups || !Array.isArray(siteData.groups)) siteData.groups = JSON.parse(JSON.stringify(defaultData.groups));
+    if (siteData.groups.length > 0 && !siteData.groups.find(g => g.name === currentGroup)) {
+      currentGroup = siteData.groups[0].name;
+    } else if (siteData.groups.length === 0) {
+      siteData.groups.push({ name: '默认', sites: [] });
+      currentGroup = '默认';
+    }
+    const dataToSave = JSON.parse(JSON.stringify(siteData));
+    const dataMode = isInSecretMode ? 'secret' : 'normal';
+    const key = dataMode === 'secret' ? 'nav_template_secret' : 'nav_template_data';
+    try {
+      localStorage.setItem(key, JSON.stringify(dataToSave));
+      console.log("Data saved locally for mode:", dataMode);
+    } catch (e) {
+      console.error("Save failed:", e);
+      alert("数据保存失败！");
+    }
+    if (shouldRender && !isProcessingIconQueue) render();
+  }
+
+  function search(engine) { const q = document.getElementById('search').value.trim(); const urls = { baidu: q ? 'https://www.baidu.com/s?wd='+encodeURIComponent(q) : 'https://www.baidu.com', google: q ? 'https://www.google.com/search?q='+encodeURIComponent(q) : 'https://www.google.com', bing:   q ? 'https://www.bing.com/search?q='+encodeURIComponent(q) : 'https://www.bing.com', bilibili: q ? 'https://search.bilibili.com/all?keyword='+encodeURIComponent(q) : 'https://www.bilibili.com' }; window.open(urls[engine], '_blank'); }
+  // ===== 背景历史 (localStorage, 最多 12 条, 最新在前) =====
+  const BG_HISTORY_KEY = 'nav_background_history';
+  const BG_HISTORY_MAX = 12;
+  function getBgHistory() { try { const l = JSON.parse(localStorage.getItem(BG_HISTORY_KEY) || '[]'); return Array.isArray(l) ? l.filter(u => typeof u === 'string' && u.trim()) : []; } catch (e) { return []; } }
+  function saveBgHistory(list) { try { localStorage.setItem(BG_HISTORY_KEY, JSON.stringify(list.slice(0, BG_HISTORY_MAX))); } catch (e) {} }
+  function recordBgHistory(url) { if (!url || !url.trim()) return; const list = getBgHistory().filter(u => u !== url); list.unshift(url); saveBgHistory(list); }
+  function deleteBgHistory(url) { saveBgHistory(getBgHistory().filter(u => u !== url)); renderBgHistory(); }
+  function renderBgHistory() { const box = document.getElementById('bg-history'); if (!box) return; box.innerHTML = ''; getBgHistory().forEach(url => { const t = document.createElement('div'); t.className = 'bg-thumb' + (siteData.background === url ? ' current' : ''); t.style.backgroundImage = 'url("' + url.replace(/"/g, '') + '")'; t.title = url + ' (左键切换，右键/长按删除)'; let longPressTimer = null; let longPressed = false; t.addEventListener('touchstart', () => { longPressed = false; longPressTimer = setTimeout(() => { longPressed = true; deleteBgHistory(url); }, 600); }, { passive: true }); const clearLongPress = () => { if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; } }; t.addEventListener('touchend', clearLongPress); t.addEventListener('touchmove', clearLongPress); t.addEventListener('click', () => { if (longPressed) return; siteData.background = url; recordBgHistory(url); save(); }); t.addEventListener('contextmenu', e => { e.preventDefault(); deleteBgHistory(url); }); box.appendChild(t); }); }
+
+  function toggleBgInput() { const box = document.getElementById('bg-input-box'); box.style.display = box.style.display === 'none' ? 'block' : 'none'; if (box.style.display === 'block') renderBgHistory(); }
+  document.getElementById('bg-url').addEventListener('keypress', e => { if (e.key === 'Enter') { siteData.background = e.target.value; save(); } });
+  
+  const WMO_MAP = { 0: ['晴', '☀️'], 1: ['多云', '🌤️'], 2: ['多云', '⛅'], 3: ['阴', '☁️'], 45: ['雾', '🌫️'], 48: ['雾凇', '🌫️'], 51: ['毛毛雨', '🌧️'], 53: ['毛毛雨', '🌧️'], 55: ['毛毛雨', '🌧️'], 56: ['冻毛毛雨', '🌧️'], 57: ['冻毛毛雨', '🌧️'], 61: ['小雨', '🌧️'], 63: ['中雨', '🌧️'], 65: ['大雨', '🌧️'], 66: ['冻雨', '🌧️'], 67: ['冻雨', '🌧️'], 71: ['小雪', '❄️'], 73: ['中雪', '❄️'], 75: ['大雪', '❄️'], 77: ['雪粒', '❄️'], 80: ['小阵雨', '🌦️'], 81: ['中阵雨', '🌦️'], 82: ['大阵雨', '🌧️'], 85: ['小阵雪', '🌨️'], 86: ['大阵雪', '🌨️'], 95: ['雷阵雨', '⛈️'], 96: ['雷阵雨伴冰雹', '⛈️'], 99: ['雷阵雨伴冰雹', '⛈️'] };
+  const TEMPLATE_CITY_KEY = 'nav_template_city';
+  function getStoredCity() { try { return localStorage.getItem(TEMPLATE_CITY_KEY) || 'auto'; } catch (e) { return 'auto'; } }
+  function setStoredCity(c) { try { localStorage.setItem(TEMPLATE_CITY_KEY, c); } catch (e) {} }
+  async function geocodeCity(name) {
+    for (const lang of ['zh', 'en']) {
+      try {
+        const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(name) + '&count=1&language=' + lang + '&format=json');
+        if (!r.ok) continue;
+        const j = await r.json();
+        if (j.results && j.results.length > 0) return j.results[0];
+      } catch (e) {}
+    }
+    return null;
+  }
+  async function fetchForecast(geo) {
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + geo.latitude + '&longitude=' + geo.longitude + '&current=temperature_2m,weather_code,is_day&timezone=auto');
+    if (!r.ok) throw new Error('天气服务异常 (' + r.status + ')');
+    const fc = await r.json();
+    const code = fc.current && fc.current.weather_code;
+    const pair = WMO_MAP[code] || ['未知', '🌡️'];
+    let text = pair[0], emoji = pair[1];
+    if (code === 0 && fc.current && fc.current.is_day === 0) emoji = '🌙';
+    return { location: { name: geo.name, region: geo.admin1 || geo.country || '' }, current: { temp_c: fc.current && fc.current.temperature_2m, condition: { text: text, icon: emoji } } };
+  }
+  function getPosition() {
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) { resolve(null); return; }
+      const t = setTimeout(() => resolve(null), 6000);
+      navigator.geolocation.getCurrentPosition((p) => { clearTimeout(t); resolve(p.coords); }, () => { clearTimeout(t); resolve(null); }, { timeout: 5000 });
+    });
+  }
+  async function resolveAutoCity() {
+    const coords = await getPosition();
+    if (coords) {
+      try {
+        const r = await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + coords.latitude + '&longitude=' + coords.longitude + '&localityLanguage=zh');
+        if (r.ok) { const j = await r.json(); const name = j.city || j.locality || j.principalSubdivision || ''; if (name) return name; }
+      } catch (e) {}
+    }
+    try {
+      const r = await fetch('https://ipapi.co/json/');
+      if (r.ok) { const j = await r.json(); if (j.city) return j.city; }
+    } catch (e) {}
+    return '广州';
+  }
+  async function loadWeather(city) {
+    if (!weatherDiv) return;
+    weatherDiv.textContent = '加载中...';
+    try {
+      let queryCity = city || getStoredCity();
+      if (city) setStoredCity(city);
+      if (queryCity === 'auto') queryCity = await resolveAutoCity();
+      const geo = await geocodeCity(queryCity);
+      if (!geo) {
+        weatherDiv.textContent = '城市无效';
+        if (!weatherDiv.querySelector('.change-city')) { const span = document.createElement('span'); span.className = 'change-city'; span.textContent = ' [换城市]'; span.style.cursor = 'pointer'; span.onclick = showCityOptions; weatherDiv.appendChild(span); }
+        return;
+      }
+      const data = await fetchForecast(geo);
+      const c = data.current, locName = data.location.name;
+      const displayCityName = reverseCityMapping[locName.toLowerCase()] || locName;
+      const icon = c.condition.icon || '';
+      const iconHtml = (icon.startsWith('http') || icon.startsWith('//')) ? `<img src="${icon.startsWith('//') ? 'https:' + icon : icon}" alt="${c.condition.text}">` : `<span style="font-size:24px;line-height:32px">${icon}</span>`;
+      const msnLink = 'https://www.msn.cn/zh-cn/weather/forecast/in-' + encodeURIComponent(data.location.name) + ',' + encodeURIComponent(data.location.region || '');
+      weatherDiv.innerHTML = `<a href="${msnLink}" target="_blank" title="查看${displayCityName}天气">${iconHtml}</a><span>${displayCityName} ${c.temp_c}°C ${c.condition.text}</span><span class="change-city">[换城市]</span>`;
+      const btn = weatherDiv.querySelector('.change-city'); if (btn) btn.onclick = showCityOptions;
+    } catch (error) {
+      weatherDiv.textContent = '加载天气失败';
+      console.error("Error loading weather:", error);
+    }
+  }
+
+  function showCityOptions() { const list = document.getElementById('city-list'); if (!list) return; list.innerHTML = ''; const autoItem = document.createElement('div'); autoItem.textContent = '📍 自动检测'; autoItem.style.fontWeight = 'bold'; autoItem.onclick = () => { list.style.display = 'none'; loadWeather('auto'); }; list.appendChild(autoItem); const cCountry = userCountry || "CN"; const cities = popularCitiesMap[cCountry] || popularCitiesMap['US']; cities.forEach(name => { const item = document.createElement('div'); item.textContent = name; item.onclick = () => { list.style.display = 'none'; loadWeather(name); }; list.appendChild(item); }); const manual = document.createElement('div'); manual.textContent = '手动输入...'; manual.style.fontStyle = 'italic'; manual.onclick = () => { const name = prompt('城市名:'); if (name?.trim()) { list.style.display = 'none'; loadWeather(name.trim()); } }; list.appendChild(manual); list.style.display = 'flex'; }
+  document.addEventListener('click', (e) => { if (!e.target.closest('.weather') && !e.target.closest('.city-list')) { const cityListDiv = document.getElementById('city-list'); if (cityListDiv) cityListDiv.style.display = 'none'; } });
+
+  // Secret Feature Logic
+  secretTriggerButton.addEventListener('click', () => {
+    if (isInSecretMode) return;
+
+    clearTimeout(secretClickTimer);
+    secretTriggerClickCount++;
+
+    if (secretTriggerClickCount >= REQUIRED_CLICKS_FOR_SECRET) {
+      secretModal.style.display = 'flex';
+      secretInput.value = '';
+      secretModalMessage.textContent = '';
+      try { const h = document.querySelector('#secret-modal h3'); if (h) h.textContent = localStorage.getItem('nav_template_secret_code') ? '这都被你发现了 😏' : '首次使用：设置你的暗号'; } catch (e) {}
+      secretInput.focus();
+      secretTriggerClickCount = 0;
+    } else {
+      secretClickTimer = setTimeout(() => {
+        secretTriggerClickCount = 0;
+      }, 1000); // 1 second window for multi-click
+    }
+  });
+
+  secretCancelButton.addEventListener('click', () => {
+    secretModal.style.display = 'none';
+    secretTriggerClickCount = 0;
+  });
+
+  secretInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      secretSubmitButton.click();
+    }
+  });
+
+  secretSubmitButton.addEventListener('click', async () => {
+    const secretAttempt = secretInput.value;
+    if (!secretAttempt) {
+      secretModalMessage.textContent = '请输入暗号。';
+      return;
+    }
+    let stored = null;
+    try { stored = localStorage.getItem('nav_template_secret_code'); } catch (e) {}
+    if (!stored) {
+      try { localStorage.setItem('nav_template_secret_code', secretAttempt); } catch (e) {}
+      sessionStorage.setItem(SECRET_MODE_SESSION_KEY, 'true');
+      secretModal.style.display = 'none';
+      currentGroup = '默认';
+      await loadData();
+      return;
+    }
+    if (secretAttempt === stored) {
+      sessionStorage.setItem(SECRET_MODE_SESSION_KEY, 'true');
+      secretModal.style.display = 'none';
+      currentGroup = '默认';
+      await loadData();
+    } else {
+      secretModalMessage.textContent = '暗号错误。';
+      secretInput.focus();
+      secretInput.select();
+    }
+  });
+
+
+  async function handleModeToggle() { // Renamed from toggleSecretMode
+    if (isInSecretMode) {
+      // Exiting secret mode
+      sessionStorage.removeItem(SECRET_MODE_SESSION_KEY);
+      // No need to set isInSecretMode here, loadData will call checkSecretMode
+      currentGroup = '默认'; // Reset current group
+      await loadData(); // This will update isInSecretMode and UI
+    } else {
+      // This case should not be reached if the button is only for exiting.
+      // If it were for entering, we'd show the secret modal.
+      console.warn("Mode toggle button clicked when not in secret mode. This is unexpected.");
+    }
+  }
+  modeToggleButton.addEventListener('click', handleModeToggle);
+
+  // ===== 配置导入导出 (左下角透明按钮, 连点 5 下, 1 秒内计满) =====
+  const configTriggerButton = document.getElementById('config-trigger-button');
+  const configModal = document.getElementById('config-modal');
+  const configModalMessage = document.getElementById('config-modal-message');
+  const configFileInput = document.getElementById('config-file-input');
+  let configTriggerClickCount = 0;
+  let configClickTimer = null;
+  const REQUIRED_CLICKS_FOR_CONFIG = 5;
+  configTriggerButton.addEventListener('click', () => {
+    clearTimeout(configClickTimer);
+    configTriggerClickCount++;
+    if (configTriggerClickCount >= REQUIRED_CLICKS_FOR_CONFIG) {
+      configModal.style.display = 'flex';
+      configModalMessage.textContent = '';
+      configTriggerClickCount = 0;
+    } else {
+      configClickTimer = setTimeout(() => { configTriggerClickCount = 0; }, 1000);
+    }
+  });
+  document.getElementById('config-close-button').addEventListener('click', () => { configModal.style.display = 'none'; configTriggerClickCount = 0; });
+  document.getElementById('config-export-button').addEventListener('click', exportConfig);
+  document.getElementById('config-import-button').addEventListener('click', () => { configFileInput.click(); });
+  configFileInput.addEventListener('change', importConfigFile);
+
+  async function fetchModeData(mode) {
+    const key = mode === 'secret' ? 'nav_template_secret' : 'nav_template_data';
+    let d = null;
+    try { const raw = localStorage.getItem(key); d = raw ? JSON.parse(raw) : null; } catch (e) {}
+    if (!d || typeof d !== 'object' || !Array.isArray(d.groups)) return JSON.parse(JSON.stringify(defaultData));
+    return d;
+  }
+  async function exportConfig() {
+    configModalMessage.textContent = '导出中...';
+    try {
+      const normal = await fetchModeData('normal');
+      const secret = await fetchModeData('secret');
+      let weatherCity = '';
+      try { weatherCity = localStorage.getItem(TEMPLATE_CITY_KEY) || ''; } catch (e) {}
+      const cfg = { version: 1, exported_at: new Date().toISOString(), weather_city: weatherCity, normal: normal, secret: secret };
+      const text = JSON.stringify(cfg, null, 2);
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      a.download = 'daohang-config-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.txt';
+      a.href = URL.createObjectURL(blob);
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      configModalMessage.textContent = '已导出：' + a.download;
+    } catch (e) {
+      console.error('Export failed:', e);
+      configModalMessage.textContent = '导出失败：' + e.message;
+    }
+  }
+  async function importConfigFile(e) {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    let cfg;
+    try {
+      const text = await file.text();
+      cfg = JSON.parse(text);
+    } catch (err) {
+      alert('导入失败：文件不是有效的 JSON 文本。');
+      return;
+    }
+    if (!cfg || typeof cfg !== 'object' || !cfg.normal || !Array.isArray(cfg.normal.groups) || !cfg.secret || !Array.isArray(cfg.secret.groups)) {
+      alert('导入失败：文件里缺少 normal.groups 或 secret.groups，确认这是本站导出的配置文件。');
+      return;
+    }
+    const nCount = cfg.normal.groups.length, sCount = cfg.secret.groups.length;
+    if (!confirm('确定导入吗？将覆盖当前普通（' + nCount + ' 组）和隐藏（' + sCount + ' 组）两组数据，覆盖后会刷新页面。')) return;
+    configModalMessage.textContent = '导入中...';
+    try {
+      try {
+        localStorage.setItem('nav_template_data', JSON.stringify(cfg.normal));
+        localStorage.setItem('nav_template_secret', JSON.stringify(cfg.secret));
+      } catch (err) { throw new Error('写入浏览器本地存储失败'); }
+      if (cfg.weather_city) { try { localStorage.setItem(TEMPLATE_CITY_KEY, cfg.weather_city); } catch (err) {} }
+      location.reload();
+    } catch (err) {
+      console.error('Import failed:', err);
+      alert('导入失败：' + err.message);
+      configModalMessage.textContent = '导入失败：' + err.message;
+    }
+  }
+
+  // Initial load
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', loadData);
+  } else {
+    loadData();
+  }
+</script>
+</body>
+</html>
